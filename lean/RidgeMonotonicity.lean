@@ -1,7 +1,0 @@
-import RidgeMonotonicity.AppendixA
-import RidgeMonotonicity.AppendixB.Moments
-import RidgeMonotonicity.AppendixB.Certificate
-import RidgeMonotonicity.AppendixB.Uniform
-import RidgeMonotonicity.AppendixB.Asymptotic
-import RidgeMonotonicity.AppendixC
-import RidgeMonotonicity.AppendixE
