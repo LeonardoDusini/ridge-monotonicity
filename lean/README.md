@@ -88,7 +88,9 @@ are marked `\notready`. A dependency inside a statement means the Lean theorem
 takes that result as a hypothesis (dashed edge); a dependency inside a proof
 means the Lean proof calls it (solid edge).
 
-Run these from this directory (`lean_verification/`):
+The rendered blueprint is not committed; `blueprint/dep_graph.{pdf,png,svg}` shows
+the dependency graph. To build the blueprint website, run these from this
+directory (`lean/`):
 
 ```
 pip install leanblueprint                              # needs Graphviz (brew install graphviz)
