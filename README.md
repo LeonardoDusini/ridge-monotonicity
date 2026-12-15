@@ -1,36 +1,42 @@
 # Eventual Samplewise Monotonicity of Optimal Ridge Regression
 
-Supplementary material for the paper *Eventual Samplewise Monotonicity of Optimal Ridge Regression*.
+Reproduce Figures 1–5, Tables 1–2 and the comparisons in Section 5.
+Use Python 3.12, NumPy and a TeX installation with `pdflatex` and `pgfplots`.
+Run from this directory:
 
-## Contents
-
-```
-lean/                      Lean 4 / Mathlib formalization of the appendix
-  RidgeMonotonicity/       proofs (Appendices A, B, C, E)
-  blueprint/src/           leanblueprint LaTeX sources
-  blueprint/web/           rendered blueprint (open index.html)
-  blueprint/dep_graph.*    dependency graph (pdf / png / svg)
-figures/                   the five figures of the paper (PNG, 300 dpi, and vector PDF)
+```sh
+python -m pip install numpy==2.3.5
+python reproduce.py
 ```
 
-## Lean
+The default command uses the two CSV files in `data/` and writes to `output/`:
 
+- `figures.pdf`: Figures 1–5, one per page.
+- `table1.csv` and `table2.csv`: model settings and sufficient sample sizes.
+  Table 2 uses population parameters, not simulated risks.
+- `comparisons.csv`: the 2,976 comparisons in Section 5.
+- `replay_summary.csv`: the three pairs in Appendix D.4 for all four methods.
+  Each `*_gap` is the gain recomputed by SVD at the original penalties.
+  Each `*_change` is the retuned gain minus that gain, in units of 10⁻¹⁰.
+
+To regenerate results from the seeds in `study.py`, choose one command:
+
+```sh
+python reproduce.py --replay     # Recompute the three pairs in Appendix D.4 and retune
+python reproduce.py --simulate   # Rerun all six models and the three checks
 ```
-cd lean
-lake exe cache get   # prebuilt Mathlib
-lake build
-```
 
-Toolchain: `leanprover/lean4:v4.36.0`, Mathlib `v4.36.0`. The development has
-no `sorry` and no `axiom`. See [lean/README.md](lean/README.md) for the
-paper-to-Lean correspondence.
+The full run uses 5,000 tuning designs per sample size and 50,000 independent
+evaluation paths per model. It is computationally intensive. Both commands
+write to `output/` without changing the supplied data. Floating-point differences
+across platforms can affect the selected penalties and small retuning changes.
 
-## Figures
-
-| File | Paper |
-|---|---|
-| `fig1_ordinary_ridge` | Figure 1: three laws for optimally regularized ordinary ridge |
-| `fig2_generalized_ridge` | Figure 2: fixed penalty geometries in the same anisotropic model |
-| `fig3_dropout` | Figure 3: optimized feature dropout with empirical penalty geometry |
-| `fig4_asymptotic_convergence` | Figure 4: tuning and the gain from one more observation |
-| `fig5_conjecture2_certificate` | Figure 5: an analytically certified failure of the matrix condition |
+The estimates cover the full simulation grid. Some plot inputs also retain
+dropout rows for n < 5. At any fixed, finite positive dropout penalty, the
+conditional risk and the paired difference have infinite second moments
+for n ≤ 4 and infinite means at n = 2 (Proposition D.1). Do not interpret
+the dropout standard errors or lower bounds for n < 5. The figures omit
+these dropout results, and
+`comparisons.csv` uses the common ranges in Table 1. The nominal lower
+bounds use the full family size within each model and apply to the selected
+penalties, not the oracle minima.

@@ -1,0 +1,183 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+\pagestyle{empty}
+% Arguments: three data prefixes, three legend labels, tuning column,
+% tuning-axis label, maximum sample size for the level/tuning panels.
+\pgfplotsset{storyline tuning/.style={},storyline domain/.style={}}
+\newcommand{\StorylinePanels}[9]{%
+\begin{tikzpicture}
+\begin{groupplot}[
+ group style={group size=3 by 1,horizontal sep=1.45cm},
+ scale only axis,width=0.23\textwidth,height=0.21\textwidth,
+ xmode=log,ymode=log,xmin=2,xmax=#9,
+ log ticks with fixed point,
+ grid=major,grid style={gray!15},
+ tick label style={font=\scriptsize},
+ label style={font=\footnotesize},title style={font=\small},
+ xlabel={$n$},
+ every axis plot/.append style={line width=0.9pt,mark=none},
+ storyline domain,
+]
+\nextgroupplot[title={(a) Risk at selected tuning},
+ ylabel={$\widehat R_n/(\sigma^2d)$},
+ legend style={at={(1.88,-0.32)},anchor=north,legend columns=4,
+ font=\scriptsize,draw=none,/tikz/every even column/.append style={column sep=0.20cm}}]
+\addplot[blue!75!black] table[x=n,y=risk,col sep=comma]{data/story-#1-curve.csv};
+\addlegendentry{#4}
+\addplot[orange!85!black,dashed] table[x=n,y=risk,col sep=comma]{data/story-#2-curve.csv};
+\addlegendentry{#5}
+\addplot[teal!70!black,dashdotted] table[x=n,y=risk,col sep=comma]{data/story-#3-curve.csv};
+\addlegendentry{#6}
+\addplot[black!55,densely dotted,x filter/.code={},
+ domain=\pgfkeysvalueof{/pgfplots/xmin}:#9,samples=40] {1/x};
+\addlegendentry{Asymptotic law}
+\nextgroupplot[title={(b) Adjacent improvement},xmax=160,
+ ylabel style={at={(axis description cs:-0.31,0.5)},anchor=center},
+ ylabel={$\widehat\Delta_n/(\sigma^2d)$}]
+\addplot[blue!75!black] table[x=n,y=gap,col sep=comma]{data/story-#1-gap.csv};
+\addplot[orange!85!black,dashed] table[x=n,y=gap,col sep=comma]{data/story-#2-gap.csv};
+\addplot[teal!70!black,dashdotted] table[x=n,y=gap,col sep=comma]{data/story-#3-gap.csv};
+\addplot[black!55,densely dotted,x filter/.code={},
+ domain=\pgfkeysvalueof{/pgfplots/xmin}:160,samples=40] {1/(x*x)};
+\addplot[blue!75!black,dotted,line width=0.35pt]
+ table[x=n,y=lower,col sep=comma]{data/story-#1-gap.csv};
+\addplot[orange!85!black,dotted,line width=0.35pt]
+ table[x=n,y=lower,col sep=comma]{data/story-#2-gap.csv};
+\addplot[teal!70!black,dotted,line width=0.35pt]
+ table[x=n,y=lower,col sep=comma]{data/story-#3-gap.csv};
+\nextgroupplot[storyline tuning,title={(c) Selected tuning},ylabel={#8}]
+\addplot[blue!75!black] table[x=n,y=#7,col sep=comma]{data/story-#1-curve.csv};
+\addplot[orange!85!black,dashed] table[x=n,y=#7,col sep=comma]{data/story-#2-curve.csv};
+\addplot[teal!70!black,dashdotted] table[x=n,y=#7,col sep=comma]{data/story-#3-curve.csv};
+\addplot[black!55,densely dotted,x filter/.code={},
+ domain=\pgfkeysvalueof{/pgfplots/xmin}:#9,samples=2] {1};
+\end{groupplot}
+\end{tikzpicture}%
+}
+
+\begin{document}
+\centering
+% Figure 1
+\StorylinePanels{ordinary-isotropic}{ordinary-moderate}{ordinary-toeplitz}
+ {Isotropic, $d=8$}{Moderate anisotropy, $d=3$}{Toeplitz, $d=8$}
+ {penalty}{$\widehat\lambda_n/\lambda_\infty^\star$}{1200}
+\par\clearpage
+
+% Figure 2
+\begingroup
+\pgfplotsset{storyline tuning/.style={ymin=0.75,ymax=1.1,ytick={0.8,0.9,1,1.1}}}
+\StorylinePanels{generalized-ordinary_ridge}{generalized-covariance_aware}
+ {generalized-population_diagonal}
+ {$G=I_d$}{$G=\Sigma$}{$G=\operatorname{diag}(\Sigma)$}
+ {penalty}{$\widehat\lambda_n/\lambda_\infty^\star(G)$}{800}
+\endgroup
+\par\clearpage
+
+% Figure 3
+\begingroup
+\pgfplotsset{storyline domain/.style={xmin=5,log basis x=10,
+ restrict expr to domain={rawx}{5:1200},
+ unbounded coords=jump,filter discard warning=false}}
+\StorylinePanels{dropout-isotropic}{dropout-moderate}{dropout-toeplitz}
+ {Isotropic, $d=8$}{Moderate anisotropy, $d=3$}{Toeplitz, $d=8$}
+ {drop}{$n(1-\widehat\gamma_n)/\lambda_{\rm drop}$}{1200}
+\endgroup
+\par\clearpage
+
+% Figure 4
+\begingroup
+% Draw lines only over dense windows; isolated tuning sizes are points.
+\pgfplotsset{
+ stress ordinary/.style={blue!75!black,solid,mark=*},
+ stress covariance/.style={orange!85!black,dashed,mark=square*},
+ stress diagonal/.style={teal!70!black,dashdotted,mark=triangle*},
+ stress dropout/.style={violet!80!black,dotted,mark=diamond*},
+}
+% Arguments: file stem, lower and upper size, dropout lower size, style.
+\newcommand{\StressBlock}[5]{%
+ \addplot[stress ordinary,#5,restrict expr to domain={rawx}{#2:#3}]
+   table[x=n,y=ordinary,col sep=comma]{data/#1.csv};
+ \addplot[stress covariance,#5,restrict expr to domain={rawx}{#2:#3}]
+   table[x=n,y=covariance,col sep=comma]{data/#1.csv};
+ \addplot[stress diagonal,#5,restrict expr to domain={rawx}{#2:#3}]
+   table[x=n,y=population_diagonal,col sep=comma]{data/#1.csv};
+ \addplot[stress dropout,#5,restrict expr to domain={rawx}{#4:#3}]
+   table[x=n,y=dropout,col sep=comma]{data/#1.csv};
+}
+\newcommand{\StressLimit}[1]{%
+ \addplot[gray!75,densely dashed,thin,no marks]
+   coordinates {(2,1) (#1,1)};}
+\begin{tikzpicture}
+\begin{groupplot}[
+ group style={group size=2 by 2,horizontal sep=1.55cm,vertical sep=1.6cm},
+ scale only axis,width=0.365\textwidth,height=0.16\textwidth,
+ tick label style={font=\scriptsize},label style={font=\footnotesize},
+ title style={font=\small},grid=major,grid style={gray!16},
+ every axis plot/.append style={line width=0.8pt,mark size=1.6pt},
+ unbounded coords=discard,filter discard warning=false,
+ xmin=1.9,
+]
+\nextgroupplot[title={Highest-variance signal direction},
+ xlabel={Sample size $n$},ylabel={$\widehat\lambda_n/\lambda_\infty^\star$},
+ xmode=log,log basis x=10,log ticks with fixed point,xmax=1200,
+ xtick={2,10,100,1000},xticklabels={2,10,100,1000},
+ ymode=log,log basis y=10,ymin=0.00025,ymax=2,
+ ytick={0.001,0.01,0.1,1},yticklabels={0.001,0.01,0.1,1}]
+\StressLimit{1000}
+\StressBlock{tuning-ill-high}{2}{140}{5}{mark repeat=16}
+\StressBlock{tuning-ill-high}{141}{1000}{141}{only marks}
+
+\nextgroupplot[title={Weak signal},xlabel={Sample size $n$},
+ xmode=log,log basis x=10,log ticks with fixed point,xmax=1400,
+ xtick={2,10,100,1200},xticklabels={2,10,100,1200},
+ ymin=0.65,ymax=1.85,ytick={0.75,1,1.25,1.5,1.75}]
+\StressLimit{1200}
+\StressBlock{tuning-weak}{2}{160}{5}{mark repeat=16}
+\StressBlock{tuning-weak}{161}{1200}{161}{only marks}
+
+\nextgroupplot[xlabel={Pair start $n$},ylabel={$n^2\widehat\Delta_n/(\sigma^2d)$},
+ xmin=0,xmax=143,xtick={2,40,80,139},ymin=-0.035,ymax=1.09,
+ ytick={0,0.25,0.5,0.75,1},legend style={at={(1.14,-0.50)},
+ anchor=north,legend columns=4,draw=none,font=\footnotesize,
+ /tikz/every even column/.append style={column sep=0.18cm}}]
+\addlegendimage{stress ordinary}\addlegendentry{Ordinary ridge}
+\addlegendimage{stress covariance}\addlegendentry{Covariance-aware}
+\addlegendimage{stress diagonal}\addlegendentry{Population diagonal}
+\addlegendimage{stress dropout}\addlegendentry{Empirical dropout}
+\StressLimit{139}
+\StressBlock{gap-ill-high}{2}{139}{5}{mark repeat=14}
+
+\nextgroupplot[xlabel={Pair start $n$},xmin=0,xmax=163,
+ xtick={2,40,80,120,159},ymin=-0.035,ymax=1.09,ytick={0,0.25,0.5,0.75,1}]
+\StressLimit{159}
+\StressBlock{gap-weak}{2}{159}{5}{mark repeat=14}
+\end{groupplot}
+\end{tikzpicture}
+\endgroup
+\par\clearpage
+
+% Figure 5
+\begin{tikzpicture}
+\begin{axis}[
+ width=0.68\textwidth,height=0.32\textwidth,
+ xmode=log,xmin=10000,xmax=1000000,ymin=-0.23,ymax=0.4,
+ xlabel={Spike $\eta$},ylabel={Upper bound for $\eta^2e_1^\top\Delta M_1e_1$},
+ tick label style={font=\small},label style={font=\small},
+ grid=major,grid style={gray!15},
+ legend style={font=\small,draw=none,at={(0.98,0.98)},anchor=north east},
+]
+\addplot[blue!75!black,very thick,domain=10000:1000000,samples=100]
+ {5/24*(139776/(5*x)-1)};
+\addlegendentry{Analytic upper bound}
+\addplot[black!60,dashed,domain=10000:1000000] {0};
+\addlegendentry{Zero}
+\addplot[gray!70,densely dotted,forget plot] coordinates {(27955.2,-0.23) (27955.2,0.4)};
+\addplot[orange!85!black,only marks,mark=*,mark size=2.2pt]
+ coordinates {(32768,-0.030598958333333333)};
+\addlegendentry{Finite witness $\eta=32768$}
+\end{axis}
+\end{tikzpicture}
+\end{document}
